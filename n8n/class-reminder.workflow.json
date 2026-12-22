@@ -1,0 +1,157 @@
+{
+  "name": "Academy LMS - Class Reminder",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "* * * * *"
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Every Minute (Asia/Karachi)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.APP_URL }}/api/automation/upcoming-classes",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-webhook-secret",
+              "value": "={{ $env.N8N_WEBHOOK_SECRET }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fetch-upcoming",
+      "name": "Fetch Upcoming Classes",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "classes",
+        "options": {}
+      },
+      "id": "split-classes",
+      "name": "Split Out Classes",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [660, 300]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.SMTP_FROM_EMAIL }}",
+        "toEmail": "={{ $json.teacher_email }}",
+        "bccEmail": "={{ ($json.student_emails || []).join(',') }}",
+        "subject": "=Class Reminder: {{ $json.batch_name }} starts at {{ $json.start_time }} PKT",
+        "emailFormat": "text",
+        "text": "=Hello,\n\nThis is a reminder that {{ $json.batch_name }} ({{ $json.branch_name }}) starts in 10 minutes at {{ $json.start_time }} PKT.\nRoom: {{ $json.room || 'TBD' }}\nTeacher: {{ $json.teacher_name }}\nDate: {{ $json.date }}\n\nRegards,\nAcademy LMS",
+        "options": {}
+      },
+      "id": "send-reminder-email",
+      "name": "Send Reminder Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [880, 300],
+      "continueOnFail": true,
+      "credentials": {
+        "smtp": {
+          "id": "CONFIGURE_IN_N8N",
+          "name": "Academy SMTP"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.APP_URL }}/api/automation/message-log",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-webhook-secret",
+              "value": "={{ $env.N8N_WEBHOOK_SECRET }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ branch_id: $('Split Out Classes').item.json.branch_id, message_type: 'class_reminder', dedupe_key: $('Split Out Classes').item.json.dedupe_key, recipient_email: $('Split Out Classes').item.json.teacher_email, subject: 'Class Reminder: ' + $('Split Out Classes').item.json.batch_name + ' starts at ' + $('Split Out Classes').item.json.start_time + ' PKT', status: $json.error ? 'failed' : 'sent', error_message: $json.error ? String($json.error.message || $json.error) : null, timetable_id: $('Split Out Classes').item.json.timetable_id }) }}",
+        "options": {}
+      },
+      "id": "log-reminder-result",
+      "name": "Log Reminder in LMS",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1120, 300]
+    }
+  ],
+  "connections": {
+    "Every Minute (Asia/Karachi)": {
+      "main": [
+        [
+          {
+            "node": "Fetch Upcoming Classes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Upcoming Classes": {
+      "main": [
+        [
+          {
+            "node": "Split Out Classes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out Classes": {
+      "main": [
+        [
+          {
+            "node": "Send Reminder Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Reminder Email": {
+      "main": [
+        [
+          {
+            "node": "Log Reminder in LMS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Karachi"
+  },
+  "tags": []
+}

@@ -1,0 +1,34 @@
+{
+  "name": "academy-lms",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "@supabase/ssr": "0.6.1",
+    "@supabase/supabase-js": "2.49.4",
+    "lucide-react": "0.511.0",
+    "next": "15.3.2",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "server-only": "0.0.1",
+    "zod": "3.24.4"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.1.6",
+    "@types/node": "22.15.17",
+    "@types/react": "19.1.4",
+    "@types/react-dom": "19.1.4",
+    "eslint": "9.26.0",
+    "eslint-config-next": "15.3.2",
+    "tailwindcss": "4.1.6",
+    "tsx": "4.19.4",
+    "typescript": "5.8.3"
+  }
+}

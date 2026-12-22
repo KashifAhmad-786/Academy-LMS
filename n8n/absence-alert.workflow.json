@@ -1,0 +1,160 @@
+{
+  "name": "Academy LMS - Absence Alert",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "absence-alert",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "absence-webhook",
+      "name": "Absence Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300],
+      "webhookId": "absence-alert"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "secret-check",
+              "leftValue": "={{ $json.headers['x-webhook-secret'] }}",
+              "rightValue": "={{ $env.N8N_WEBHOOK_SECRET }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "verify-secret",
+      "name": "Verify Webhook Secret",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={ \"error\": \"Unauthorized\" }",
+        "options": {
+          "responseCode": 401
+        }
+      },
+      "id": "reject-unauthorized",
+      "name": "Return 401",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [680, 440]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.SMTP_FROM_EMAIL }}",
+        "toEmail": "={{ $json.body.parent_email }}",
+        "subject": "=Absence Alert: {{ $json.body.student_name }} — {{ $json.body.batch_name }}",
+        "emailFormat": "text",
+        "text": "=Dear {{ $json.body.parent_name }},\n\nThis is to inform you that {{ $json.body.student_name }} was marked ABSENT for {{ $json.body.batch_name }} ({{ $json.body.branch_name }}) on {{ $json.body.date }}.\n\nIf you believe this is an error, please contact the academy administration.\n\nRegards,\nAcademy LMS",
+        "options": {}
+      },
+      "id": "send-absence-email",
+      "name": "Send Parent Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [680, 220],
+      "continueOnFail": true,
+      "credentials": {
+        "smtp": {
+          "id": "CONFIGURE_IN_N8N",
+          "name": "Academy SMTP"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.APP_URL }}/api/automation/message-log",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-webhook-secret",
+              "value": "={{ $env.N8N_WEBHOOK_SECRET }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ branch_id: $('Absence Webhook').item.json.body.branch_id, message_type: 'absence_alert', dedupe_key: $('Absence Webhook').item.json.body.dedupe_key, recipient_email: $('Absence Webhook').item.json.body.parent_email, subject: 'Absence Alert: ' + $('Absence Webhook').item.json.body.student_name + ' — ' + $('Absence Webhook').item.json.body.batch_name, status: $json.error ? 'failed' : 'sent', error_message: $json.error ? String($json.error.message || $json.error) : null, attendance_id: $('Absence Webhook').item.json.body.attendance_id }) }}",
+        "options": {}
+      },
+      "id": "callback-message-log",
+      "name": "Confirm Delivery in LMS",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [940, 220]
+    }
+  ],
+  "connections": {
+    "Absence Webhook": {
+      "main": [
+        [
+          {
+            "node": "Verify Webhook Secret",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Webhook Secret": {
+      "main": [
+        [
+          {
+            "node": "Send Parent Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return 401",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Parent Email": {
+      "main": [
+        [
+          {
+            "node": "Confirm Delivery in LMS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Karachi"
+  },
+  "tags": []
+}
