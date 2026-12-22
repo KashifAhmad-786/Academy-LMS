@@ -20,14 +20,6 @@ export default function LoginPage() {
         </div>
 
         <LoginForm />
-
-        <div className="mt-6 rounded-lg border border-stone-200 bg-stone-50 p-3 text-xs text-stone-600">
-          <p className="font-medium text-stone-700">Invite-only access</p>
-          <p className="mt-0.5">
-            Public sign-up is disabled. Contact the academy administrator to
-            receive a teacher account.
-          </p>
-        </div>
       </div>
     </main>
   );
