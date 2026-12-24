@@ -1,19 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { shouldTriggerAbsenceAlert } from "../src/lib/n8n.ts";
+import { shouldTriggerAbsenceAlert } from "../src/lib/n8n";
 import {
   buildAbsenceDedupeKey,
   buildReminderDedupeKey,
   getUpcomingClassTarget,
   getZonedParts,
   normalizeTimeHHMM,
-} from "../src/lib/timezone.ts";
+} from "../src/lib/timezone";
 import {
   messageLogCallbackSchema,
   saveAttendanceSchema,
   timetableSchema,
-} from "../src/lib/validators/schemas.ts";
-import { verifyWebhookSecret } from "../src/lib/webhook-auth.ts";
+} from "../src/lib/validators/schemas";
+import { verifyWebhookSecret } from "../src/lib/webhook-auth";
 
 test("shouldTriggerAbsenceAlert only fires for absent records not yet alerted", () => {
   assert.equal(
